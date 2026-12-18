@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, csrf, page_head with context %}
+{% block title %}{{ member.full_name }}{% endblock %}
+{% block content %}
+{% call page_head(member.full_name, member.member_code ~ ' · ' ~ LABELS['member_type'][member.member_type][0]) %}
+{% if current_user.is_staff %}
+<a class="btn btn-light" href="{{ url_for('members.index') }}">กลับ</a>
+<a class="btn btn-outline-secondary" href="{{ url_for('members.edit', member_id=member.id) }}">แก้ไข</a>
+<form method="post" action="{{ url_for('members.toggle_status', member_id=member.id) }}" data-confirm="{{ 'เปิดใช้งาน' if member.status == 'suspended' else 'ระงับ' }}สมาชิกรายนี้?">{{ csrf() }}
+    <button class="btn btn-outline-warning">{{ 'เปิดใช้งาน' if member.status == 'suspended' else 'ระงับสมาชิก' }}</button></form>
+<form method="post" action="{{ url_for('members.delete', member_id=member.id) }}" data-confirm="ลบสมาชิก {{ member.full_name }}?">{{ csrf() }}<button class="btn btn-outline-danger">ลบ</button></form>
+{% endif %}
+{% endcall %}
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat-card"><p>กำลังยืม</p><h2>{{ active_count }} / {{ max_books }}</h2><small>ยืมได้ {{ loan_days }} วันต่อครั้ง</small></div></div>
+    <div class="col-md-4"><div class="stat-card {{ 'stat-danger' if overdue_count }}"><p>เกินกำหนดคืน</p><h2>{{ overdue_count }}</h2><small>เล่ม</small></div></div>
+    <div class="col-md-4"><div class="stat-card {{ 'stat-danger' if owed }}"><p>ค่าปรับค้างชำระ</p><h2>{{ owed | money }}</h2><small>บาท</small></div></div>
+</div>
+<div class="card-box p-4 mb-3"><dl class="row mb-0">
+    <dt class="col-sm-3">สถานะ</dt><dd class="col-sm-9">{{ badge('member_status', member.status) }}</dd>
+    <dt class="col-sm-3">ห้อง/คณะ/แผนก</dt><dd class="col-sm-9">{{ member.department or '-' }}</dd>
+    <dt class="col-sm-3">อีเมล</dt><dd class="col-sm-9">{{ member.email or '-' }}</dd>
+    <dt class="col-sm-3">โทรศัพท์</dt><dd class="col-sm-9">{{ member.phone or '-' }}</dd>
+    <dt class="col-sm-3">ที่อยู่</dt><dd class="col-sm-9">{{ member.address or '-' }}</dd>
+    <dt class="col-sm-3">วันที่สมัคร</dt><dd class="col-sm-9">{{ member.joined_at | thdate }}</dd>
+    {% if current_user.is_staff %}<dt class="col-sm-3">บัญชีผู้ใช้</dt><dd class="col-sm-9">{{ member.user.username if member.user else 'ไม่มี' }}</dd>
+    <dt class="col-sm-3">หมายเหตุ</dt><dd class="col-sm-9">{{ member.notes or '-' }}</dd>{% endif %}
+</dl></div>
+
+<div class="card-box p-4 mb-3"><h5 class="fw-bold mb-3">ประวัติการยืม-คืน</h5>
+{% if history %}<div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>เลขที่</th><th>หนังสือ</th><th>วันที่ยืม</th><th>กำหนดคืน</th><th>วันที่คืน</th><th>สถานะ</th></tr></thead>
+    <tbody>{% for d in history %}<tr>
+        <td><a href="{{ url_for('borrowing.detail', borrowing_id=d.borrowing_id) }}">{{ d.borrowing.borrow_no }}</a></td>
+        <td>{{ d.copy.book.title }}<div class="small text-secondary">{{ d.copy.copy_code }}</div></td>
+        <td>{{ d.borrowing.borrowed_at | thdate }}</td><td>{{ d.due_date | thdate }}</td><td>{{ d.returned_at | thdate }}</td>
+        <td>{% if d.is_overdue %}<span class="badge text-bg-danger">เกินกำหนด</span>{% else %}{{ badge('detail', d.status) }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty('ยังไม่มีประวัติการยืม') }}{% endif %}</div>
+
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card-box p-4 h-100"><h5 class="fw-bold mb-3">ค่าปรับ</h5>
+        {% for f in fines %}<div class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
+            <span>{{ f.created_at | thdate }} · {{ LABELS['fine_type'][f.fine_type][0] }}{% if f.detail %} <small class="text-secondary">({{ f.detail.copy.book.title }})</small>{% endif %}</span>
+            <span>{{ f.amount | money }} บาท {{ badge('fine', f.status) }}</span></div>
+        {% else %}{{ empty('ไม่มีค่าปรับ') }}{% endfor %}</div></div>
+    <div class="col-lg-5"><div class="card-box p-4 h-100"><h5 class="fw-bold mb-3">การจอง</h5>
+        {% for r in reservations %}<div class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
+            <span>{{ r.book.title }}</span><span>{{ badge('reservation', r.status) }}</span></div>
+        {% else %}{{ empty('ไม่มีรายการจอง') }}{% endfor %}</div></div>
+</div>
+{% endblock %}

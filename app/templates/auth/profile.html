@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, page_head, badge with context %}
+{% block title %}ข้อมูลส่วนตัว{% endblock %}
+{% block content %}
+{% call page_head('ข้อมูลส่วนตัว', 'จัดการบัญชีผู้ใช้งานของคุณ') %}
+<a class="btn btn-outline-secondary" href="{{ url_for('auth.change_password') }}">เปลี่ยนรหัสผ่าน</a>
+{% endcall %}
+<div class="card-box p-4" style="max-width: 560px">
+    <dl class="row mb-4">
+        <dt class="col-sm-4">ชื่อผู้ใช้</dt><dd class="col-sm-8">{{ current_user.username }}</dd>
+        <dt class="col-sm-4">สิทธิ์</dt><dd class="col-sm-8">{{ badge('role', current_user.role) }}</dd>
+        <dt class="col-sm-4">เข้าสู่ระบบล่าสุด</dt><dd class="col-sm-8">{{ current_user.last_login_at | thdate(true) }}</dd>
+    </dl>
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.full_name) }}
+        {{ field(form.email) }}
+        <button class="btn btn-navy" type="submit">บันทึก</button>
+    </form>
+</div>
+{% endblock %}

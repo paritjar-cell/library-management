@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pager, page_head with context %}
+{% block title %}ผู้ใช้งานและสิทธิ์{% endblock %}
+{% block content %}
+{% call page_head('ผู้ใช้งานและสิทธิ์', 'จัดการบัญชีและกำหนด Role') %}<a class="btn btn-navy" href="{{ url_for('settings.user_create') }}">+ เพิ่มผู้ใช้งาน</a>{% endcall %}
+<form class="card-box p-3 mb-3 row g-2" method="get"><div class="col-md-8"><input class="form-control" name="q" value="{{ q }}" placeholder="ชื่อผู้ใช้ / ชื่อ-นามสกุล"></div>
+    <div class="col-md-4 d-flex gap-2"><button class="btn btn-navy flex-fill">ค้นหา</button><a class="btn btn-light" href="{{ url_for('settings.users') }}">ล้าง</a></div></form>
+<div class="card-box p-3">
+{% if pagination.items %}<div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ-นามสกุล</th><th>สิทธิ์</th><th>สถานะ</th><th>เข้าสู่ระบบล่าสุด</th><th></th></tr></thead>
+    <tbody>{% for u in pagination.items %}<tr><td class="fw-medium">{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ badge('role', u.role) }}</td>
+        <td>{% if not u.is_enabled %}<span class="badge text-bg-secondary">ปิดใช้งาน</span>{% elif u.is_locked %}<span class="badge text-bg-warning">ถูกล็อกชั่วคราว</span>{% else %}<span class="badge text-bg-success">ใช้งาน</span>{% endif %}</td>
+        <td>{{ u.last_login_at | thdate(true) }}</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('settings.user_edit', user_id=u.id) }}">แก้ไข</a></td></tr>{% endfor %}</tbody>
+</table></div>{{ pager(pagination) }}{% else %}{{ empty('ไม่พบผู้ใช้งาน') }}{% endif %}
+</div>
+{% endblock %}

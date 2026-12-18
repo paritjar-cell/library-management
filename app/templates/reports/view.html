@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, page_head with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% call page_head(title, description) %}
+<a class="btn btn-light" href="{{ url_for('reports.index') }}">กลับ</a>
+<a class="btn btn-outline-success" href="{{ url_for('reports.view', name=name, start=start, end=end, year=year, format='xlsx') }}">Excel</a>
+<a class="btn btn-outline-primary" href="{{ url_for('reports.view', name=name, start=start, end=end, year=year, format='csv') }}">CSV</a>
+<button class="btn btn-navy" onclick="window.print()">พิมพ์</button>
+{% endcall %}
+{% if filters %}
+<form class="card-box p-3 mb-3 row g-2 align-items-end d-print-none" method="get">
+    {% if 'range' in filters %}
+    <div class="col-md-3"><label class="form-label">ตั้งแต่วันที่</label><input type="date" class="form-control" name="start" value="{{ start.isoformat() }}"></div>
+    <div class="col-md-3"><label class="form-label">ถึงวันที่</label><input type="date" class="form-control" name="end" value="{{ end.isoformat() }}"></div>
+    {% endif %}
+    {% if 'year' in filters %}<div class="col-md-3"><label class="form-label">ปี (ค.ศ.)</label><input type="number" class="form-control" name="year" value="{{ year }}" min="1900" max="2600"></div>{% endif %}
+    <div class="col-md-2"><button class="btn btn-navy w-100">แสดงรายงาน</button></div>
+</form>
+{% endif %}
+<div class="card-box p-3 print-area">
+    <div class="print-only mb-3"><h4>{{ school_name }}</h4><h5>{{ title }}</h5></div>
+    <p class="small text-secondary">พิมพ์เมื่อ {{ generated | thdate }}{% if 'range' in filters %} · ช่วงวันที่ {{ start | thdate }} - {{ end | thdate }}{% endif %}{% if 'year' in filters %} · ปี {{ year + 543 }}{% endif %}</p>
+    {% if rows %}<div class="table-responsive"><table class="table table-sm table-striped align-middle mb-0">
+        <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in rows %}<tr class="{{ 'fw-bold' if row[0] == 'รวม' }}">{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}{{ empty('ไม่มีข้อมูลในรายงานนี้') }}{% endif %}
+</div>
+{% endblock %}

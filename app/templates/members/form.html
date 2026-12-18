@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, page_head with context %}
+{% block title %}{{ 'แก้ไขสมาชิก' if member else 'เพิ่มสมาชิก' }}{% endblock %}
+{% block content %}
+{% call page_head('แก้ไขข้อมูลสมาชิก' if member else 'เพิ่มสมาชิกใหม่') %}
+<a class="btn btn-light" href="{{ url_for('members.detail', member_id=member.id) if member else url_for('members.index') }}">ยกเลิก</a>{% endcall %}
+<form method="post" class="card-box p-4" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row">
+        {{ field(form.member_code, 'col-md-4') }}{{ field(form.member_type, 'col-md-4') }}{{ field(form.status, 'col-md-4') }}
+        {{ field(form.first_name, 'col-md-6') }}{{ field(form.last_name, 'col-md-6') }}
+        {{ field(form.email, 'col-md-4') }}{{ field(form.phone, 'col-md-4') }}{{ field(form.department, 'col-md-4') }}
+        {{ field(form.joined_at, 'col-md-4', type='date') }}
+        {{ field(form.address, 'col-12', rows=2) }}{{ field(form.notes, 'col-12', rows=2) }}
+    </div>
+    {% if not member %}
+    <div class="border rounded p-3 mb-3 bg-light">
+        {{ field(form.create_account) }}
+        {{ field(form.account_password, autocomplete='new-password') }}
+        <div class="form-text">สมาชิกจะถูกบังคับให้เปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก</div>
+    </div>
+    {% endif %}
+    <button class="btn btn-navy" type="submit">บันทึก</button>
+</form>
+{% endblock %}

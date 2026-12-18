@@ -1,0 +1,68 @@
+{# แมโครที่ใช้ร่วมกัน: ฟอร์ม, Badge, Pagination, Empty State #}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro field(f, col='') %}
+<div class="mb-3 {{ col }}">
+    {% if f.type == 'BooleanField' %}
+    <div class="form-check">
+        {{ f(class='form-check-input') }}
+        {{ f.label(class='form-check-label') }}
+    </div>
+    {% else %}
+    {{ f.label(class='form-label') }}
+    {% set base = 'form-select' if f.type == 'SelectField' else 'form-control' %}
+    {{ f(class=base ~ (' is-invalid' if f.errors else ''), **kwargs) }}
+    {% endif %}
+    {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro badge(kind, value) %}
+{% set item = LABELS[kind].get(value, (value, 'secondary')) %}
+<span class="badge text-bg-{{ item[1] }}">{{ item[0] }}</span>
+{% endmacro %}
+
+{% macro empty(text, hint='') %}
+<div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">&#128214;</div>
+    <p class="mb-1 fw-medium">{{ text }}</p>
+    {% if hint %}<small class="text-secondary">{{ hint }}</small>{% endif %}
+    {{ caller() if caller else '' }}
+</div>
+{% endmacro %}
+
+{% macro pager(p) %}
+{% if p.pages > 1 %}
+<nav class="d-print-none mt-3" aria-label="เลขหน้า">
+    <ul class="pagination pagination-sm justify-content-center mb-0">
+        <li class="page-item {{ 'disabled' if not p.has_prev }}">
+            <a class="page-link" href="{{ page_url(p.prev_num) if p.has_prev else '#' }}">ก่อนหน้า</a>
+        </li>
+        {% for n in p.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+        {% if n %}
+        <li class="page-item {{ 'active' if n == p.page }}"><a class="page-link" href="{{ page_url(n) }}">{{ n }}</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if not p.has_next }}">
+            <a class="page-link" href="{{ page_url(p.next_num) if p.has_next else '#' }}">ถัดไป</a>
+        </li>
+    </ul>
+    <p class="text-center text-secondary small mt-2 mb-0">ทั้งหมด {{ p.total }} รายการ</p>
+</nav>
+{% elif p.total %}
+<p class="text-secondary small mt-3 mb-0">ทั้งหมด {{ p.total }} รายการ</p>
+{% endif %}
+{% endmacro %}
+
+{% macro page_head(title, subtitle='') %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">{{ title }}</h3>
+        {% if subtitle %}<p class="text-secondary mb-0">{{ subtitle }}</p>{% endif %}
+    </div>
+    <div class="d-flex gap-2 d-print-none">{{ caller() if caller else '' }}</div>
+</div>
+{% endmacro %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, page_head with context %}
+{% block title %}แดชบอร์ด{% endblock %}
+
+{% block content %}
+{% call page_head('Dashboard', 'ภาพรวมระบบจัดการห้องสมุด') %}
+<a class="btn btn-navy" href="{{ url_for('borrowing.new') }}">+ บันทึกการยืม</a>
+{% endcall %}
+
+<!-- Welcome -->
+<div class="welcome-box p-4 mb-4">
+    <h4>ยินดีต้อนรับ {{ current_user.full_name }}</h4>
+    <p class="mb-0">{{ library_name }} · ระบบบริหารจัดการห้องสมุด</p>
+</div>
+
+<!-- Statistics -->
+<div class="row g-3 mb-4">
+    {% set cards = [
+        ('หนังสือทั้งหมด', stats.total_books, 'ชื่อเรื่อง · ' ~ stats.total_copies ~ ' เล่ม'),
+        ('เล่มที่พร้อมให้ยืม', stats.available, 'จากทั้งหมด ' ~ stats.total_copies ~ ' เล่ม'),
+        ('กำลังถูกยืม', stats.borrowed, 'รายการยืมหนังสือ'),
+        ('สมาชิกทั้งหมด', stats.members, 'นักเรียน / อาจารย์ / บุคลากร'),
+        ('ยืมวันนี้', stats.borrowed_today, 'เล่มที่ยืมวันนี้'),
+        ('คืนวันนี้', stats.returned_today, 'เล่มที่รับคืนวันนี้'),
+        ('เกินกำหนดคืน', stats.overdue, 'รายการที่ต้องติดตาม'),
+    ] %}
+    {% for label, value, hint in cards %}
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card {{ 'stat-danger' if label == 'เกินกำหนดคืน' and value }}">
+            <p>{{ label }}</p>
+            <h2>{{ value }}</h2>
+            <small>{{ hint }}</small>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card-box p-4 h-100">
+            <h5 class="fw-bold mb-3">สถิติการยืมรายเดือน (12 เดือนล่าสุด)</h5>
+            {% if chart_data | sum %}
+            <div style="position:relative;height:290px"><canvas id="monthly-chart"></canvas></div>
+            {% else %}
+            {{ empty('ยังไม่มีข้อมูลการยืม', 'กราฟจะแสดงเมื่อมีการบันทึกการยืมหนังสือ') }}
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-box p-4 h-100">
+            <h5 class="fw-bold mb-3">หนังสือยอดนิยม</h5>
+            {% for book, loans in popular %}
+            <div class="d-flex justify-content-between align-items-start py-2 {{ 'border-top' if not loop.first }}">
+                <div class="me-2">
+                    <a class="fw-medium text-decoration-none" href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a>
+                    <div class="small text-secondary">{{ book.author }}</div>
+                </div>
+                <span class="badge text-bg-warning">{{ loans }} ครั้ง</span>
+            </div>
+            {% else %}
+            {{ empty('ยังไม่มีข้อมูล') }}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card-box p-4 h-100">
+            <div class="d-flex justify-content-between mb-3">
+                <h5 class="fw-bold mb-0">รายการยืมล่าสุด</h5>
+                <a href="{{ url_for('borrowing.index') }}" class="small">ดูทั้งหมด</a>
+            </div>
+            {% if recent %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>เลขที่</th><th>สมาชิก</th><th>เล่ม</th><th>กำหนดคืน</th><th>สถานะ</th></tr></thead>
+                    <tbody>
+                    {% for b in recent %}
+                    <tr>
+                        <td><a href="{{ url_for('borrowing.detail', borrowing_id=b.id) }}">{{ b.borrow_no }}</a></td>
+                        <td>{{ b.member.full_name }}</td>
+                        <td>{{ b.details | length }}</td>
+                        <td>{{ b.due_date | thdate }}</td>
+                        <td>{% if b.is_overdue %}<span class="badge text-bg-danger">เกินกำหนด</span>{% else %}{{ badge('borrowing', b.status) }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {{ empty('ยังไม่มีรายการยืม') }}
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card-box p-4 h-100">
+            <h5 class="fw-bold mb-3">กิจกรรมล่าสุดของระบบ</h5>
+            {% for a in activities %}
+            <div class="activity-item">
+                <div class="small">{{ a.detail or a.action }}</div>
+                <div class="small text-secondary">{{ a.user.full_name if a.user else 'ระบบ' }} · {{ a.created_at | thdate(true) }}</div>
+            </div>
+            {% else %}
+            {{ empty('ยังไม่มีข้อมูลกิจกรรม') }}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_data | sum %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    new Chart(document.getElementById('monthly-chart'), {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [{ label: 'จำนวนเล่มที่ยืม', data: {{ chart_data | tojson }},
+                backgroundColor: '#203b5c', borderRadius: 4 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

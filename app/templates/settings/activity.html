@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, pager, page_head with context %}
+{% block title %}บันทึกกิจกรรม{% endblock %}
+{% block content %}
+{% call page_head('บันทึกกิจกรรมของระบบ', 'ประวัติการใช้งานเพื่อการตรวจสอบ') %}{% endcall %}
+<div class="card-box p-3">
+{% if pagination.items %}<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>รายละเอียด</th><th>IP</th></tr></thead>
+    <tbody>{% for a in pagination.items %}<tr><td>{{ a.created_at | thdate(true) }}</td><td>{{ a.user.username if a.user else '-' }}</td><td><code>{{ a.action }}</code></td><td>{{ a.detail or '' }}</td><td>{{ a.ip_address or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(pagination) }}{% else %}{{ empty('ยังไม่มีบันทึกกิจกรรม') }}{% endif %}
+</div>
+{% endblock %}

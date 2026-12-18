@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, empty, csrf, page_head with context %}
+{% block title %}หมวดหมู่หนังสือ{% endblock %}
+{% block content %}
+{% call page_head('หมวดหมู่หนังสือ') %}<a class="btn btn-light" href="{{ url_for('books.index') }}">กลับ</a>{% endcall %}
+<div class="row g-3">
+    <div class="col-lg-4"><form method="post" class="card-box p-4" novalidate>
+        <h5 class="fw-bold mb-3">เพิ่มหมวดหมู่</h5>{{ form.hidden_tag() }}
+        {{ field(form.name) }}{{ field(form.description) }}
+        <button class="btn btn-navy">เพิ่ม</button></form></div>
+    <div class="col-lg-8"><div class="card-box p-3">
+        {% if rows %}<div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>ชื่อ</th><th>คำอธิบาย</th><th class="text-center">จำนวนเรื่อง</th><th></th></tr></thead>
+            <tbody>{% for c, n in rows %}
+            <tr><td colspan="4" class="p-0"><form method="post" action="{{ url_for('books.edit_category', category_id=c.id) }}" class="d-flex gap-2 align-items-center p-2">
+                {{ csrf() }}
+                <input class="form-control form-control-sm" name="name" value="{{ c.name }}" required maxlength="100">
+                <input class="form-control form-control-sm" name="description" value="{{ c.description or '' }}" maxlength="255">
+                <span class="badge text-bg-light px-3">{{ n }}</span>
+                <button class="btn btn-sm btn-outline-primary">บันทึก</button>
+                <button class="btn btn-sm btn-outline-danger" formaction="{{ url_for('books.delete_category', category_id=c.id) }}" data-confirm-btn="ลบหมวดหมู่ “{{ c.name }}”?">ลบ</button>
+            </form></td></tr>{% endfor %}</tbody></table></div>
+        {% else %}{{ empty('ยังไม่มีหมวดหมู่') }}{% endif %}</div></div>
+</div>
+{% endblock %}

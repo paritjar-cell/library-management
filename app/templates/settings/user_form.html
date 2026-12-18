@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, page_head with context %}
+{% block title %}{{ 'แก้ไขผู้ใช้งาน' if user else 'เพิ่มผู้ใช้งาน' }}{% endblock %}
+{% block content %}
+{% call page_head('แก้ไขผู้ใช้งาน' if user else 'เพิ่มผู้ใช้งาน') %}<a class="btn btn-light" href="{{ url_for('settings.users') }}">ยกเลิก</a>{% endcall %}
+<form method="post" class="card-box p-4" style="max-width:720px" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row">
+        {{ field(form.username, 'col-md-6') }}{{ field(form.full_name, 'col-md-6') }}
+        {{ field(form.email, 'col-md-6') }}{{ field(form.role, 'col-md-6') }}
+        {{ field(form.member_id, 'col-md-6') }}{{ field(form.password, 'col-md-6', autocomplete='new-password') }}
+    </div>
+    {% if user %}<div class="form-text mb-3">เว้นรหัสผ่านว่างไว้หากไม่ต้องการเปลี่ยน (หากตั้งรหัสใหม่ ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบ)</div>{% endif %}
+    {{ field(form.is_enabled) }}
+    <button class="btn btn-navy" type="submit">บันทึก</button>
+</form>
+{% endblock %}

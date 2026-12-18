@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pager, csrf, page_head with context %}
+{% block title %}การจองหนังสือ{% endblock %}
+{% block content %}
+{% call page_head('การจองหนังสือ' if current_user.is_staff else 'การจองของฉัน', 'จองได้เมื่อหนังสือไม่มีเล่มว่าง ระบบจัดคิวตามลำดับการจอง') %}
+<a class="btn btn-navy" href="{{ url_for('books.index', availability='unavailable') }}">เลือกหนังสือเพื่อจอง</a>{% endcall %}
+<form class="card-box p-3 mb-3 row g-2" method="get">
+    <div class="col-md-4"><select class="form-select" name="status" onchange="this.form.submit()"><option value="">ทุกสถานะ</option>
+        {% for k, v in [('active','ที่ใช้งานอยู่'),('waiting','รอคิว'),('ready','พร้อมรับ'),('fulfilled','รับแล้ว'),('cancelled','ยกเลิก'),('expired','หมดเวลารับ')] %}
+        <option value="{{ k }}" {{ 'selected' if status == k }}>{{ v }}</option>{% endfor %}</select></div>
+</form>
+<div class="card-box p-3">
+{% if pagination.items %}<div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>วันที่จอง</th><th>หนังสือ</th>{% if current_user.is_staff %}<th>สมาชิก</th>{% endif %}<th>สถานะ</th><th>รายละเอียด</th><th></th></tr></thead>
+    <tbody>{% for r in pagination.items %}<tr>
+        <td>{{ r.created_at | thdate(true) }}</td>
+        <td><a href="{{ url_for('books.detail', book_id=r.book_id) }}">{{ r.book.title }}</a></td>
+        {% if current_user.is_staff %}<td>{{ r.member.full_name }}<div class="small text-secondary">{{ r.member.member_code }}</div></td>{% endif %}
+        <td>{{ badge('reservation', r.status) }}</td>
+        <td>{% if r.status == 'waiting' %}คิวที่ {{ r.queue_position }}{% elif r.status == 'ready' %}เล่ม {{ r.copy.copy_code if r.copy else '-' }} · รับภายใน {{ r.hold_until | thdate }}{% else %}-{% endif %}</td>
+        <td class="text-end">{% if r.is_active %}<form method="post" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" data-confirm="ยกเลิกการจองนี้?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">ยกเลิก</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>{{ pager(pagination) }}
+{% else %}{{ empty('ยังไม่มีรายการจอง') }}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, csrf, page_head with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+{% call page_head(book.title, book.author) %}
+<a class="btn btn-light" href="{{ url_for('books.index') }}">กลับ</a>
+{% if current_user.is_staff %}
+<a class="btn btn-outline-secondary" href="{{ url_for('books.edit', book_id=book.id) }}">แก้ไข</a>
+<form method="post" action="{{ url_for('books.delete', book_id=book.id) }}" data-confirm="ต้องการลบหนังสือ “{{ book.title }}” ใช่หรือไม่?">{{ csrf() }}<button class="btn btn-outline-danger">ลบ</button></form>
+{% endif %}
+{% endcall %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4 col-lg-3">
+        <div class="card-box p-3 text-center">
+            {% if book.cover_image %}<img class="cover-large" src="{{ url_for('static', filename='uploads/covers/' ~ book.cover_image) }}" alt="ปกหนังสือ">
+            {% else %}<div class="cover-large cover-empty">&#128214;</div>{% endif %}
+        </div>
+    </div>
+    <div class="col-md-8 col-lg-9">
+        <div class="card-box p-4 mb-3">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">{{ book.isbn or '-' }}</dd>
+                <dt class="col-sm-3">สำนักพิมพ์</dt><dd class="col-sm-9">{{ book.publisher or '-' }}{% if book.publish_year %} ({{ book.publish_year }}){% endif %}</dd>
+                <dt class="col-sm-3">หมวดหมู่</dt><dd class="col-sm-9">{{ book.category.name if book.category else '-' }}</dd>
+                <dt class="col-sm-3">ราคา</dt><dd class="col-sm-9">{{ book.price | money }} บาท</dd>
+                <dt class="col-sm-3">จำนวนเล่ม</dt><dd class="col-sm-9">ทั้งหมด {{ book.total_copies }} · ว่าง {{ book.available_copies }}</dd>
+                <dt class="col-sm-3">รายละเอียด</dt><dd class="col-sm-9">{{ book.description or '-' }}</dd>
+            </dl>
+        </div>
+        {% if current_user.member_id or current_user.is_staff %}
+        <div class="card-box p-3">
+            {% if book.available_copies %}
+            <span class="text-success fw-medium">มีเล่มว่างให้ยืม สามารถติดต่อเจ้าหน้าที่ห้องสมุดได้</span>
+            {% elif my_reservation %}
+            <span>คุณจองเรื่องนี้แล้ว: {{ badge('reservation', my_reservation.status) }}{% if my_reservation.queue_position %} (คิวที่ {{ my_reservation.queue_position }}){% endif %}</span>
+            <form method="post" class="d-inline ms-2" action="{{ url_for('reservations.cancel', reservation_id=my_reservation.id) }}" data-confirm="ยกเลิกการจองนี้?">{{ csrf() }}
+                <input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-outline-danger">ยกเลิกการจอง</button></form>
+            {% else %}
+            <form method="post" action="{{ url_for('reservations.create') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                {{ csrf() }}<input type="hidden" name="book_id" value="{{ book.id }}">
+                <span class="me-2">ไม่มีเล่มว่างในขณะนี้</span>
+                {% if current_user.is_staff %}<input class="form-control form-control-sm w-auto" name="member_code" placeholder="รหัสสมาชิกที่จะจอง" required>{% endif %}
+                <button class="btn btn-sm btn-warning">จองหนังสือเรื่องนี้</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card-box p-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">เล่มหนังสือ ({{ book.total_copies }})</h5>
+        {% if current_user.is_staff %}
+        <form method="post" action="{{ url_for('books.add_copy', book_id=book.id) }}" class="d-flex gap-2">
+            {{ csrf() }}<input type="number" name="count" value="1" min="1" max="100" class="form-control form-control-sm" style="width:90px">
+            <button class="btn btn-sm btn-navy">+ เพิ่มเล่ม</button></form>
+        {% endif %}
+    </div>
+    {% if book.copies %}
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>รหัสเล่ม</th><th>สถานะ</th>{% if current_user.is_staff %}<th class="text-end">จัดการ</th>{% endif %}</tr></thead>
+        <tbody>{% for c in book.copies %}
+        <tr><td class="fw-medium">{{ c.copy_code }}</td><td>{{ badge('copy', c.status) }}</td>
+            {% if current_user.is_staff %}<td class="text-end">
+            {% if c.status not in ('borrowed','reserved') %}
+            <form method="post" action="{{ url_for('books.copy_status', copy_id=c.id) }}" class="d-inline-flex gap-1">{{ csrf() }}
+                <select name="status" class="form-select form-select-sm w-auto">
+                    {% for s in manual_statuses %}<option value="{{ s }}" {{ 'selected' if s == c.status }}>{{ LABELS['copy'][s][0] }}</option>{% endfor %}
+                </select><button class="btn btn-sm btn-outline-primary">บันทึก</button></form>
+            <form method="post" action="{{ url_for('books.delete_copy', copy_id=c.id) }}" class="d-inline" data-confirm="ลบเล่ม {{ c.copy_code }}?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">ลบ</button></form>
+            {% else %}<span class="text-secondary small">กำลังใช้งาน</span>{% endif %}</td>{% endif %}</tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}{{ empty('ยังไม่มีเล่มหนังสือ', 'เพิ่มเล่มเพื่อเริ่มให้บริการยืม') }}{% endif %}
+</div>
+
+{% if current_user.is_staff %}
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card-box p-4 h-100"><h5 class="fw-bold mb-3">คิวการจอง</h5>
+        {% for r in reservations %}<div class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
+            <span>{{ r.member.full_name }} <small class="text-secondary">({{ r.member.member_code }})</small></span>
+            <span>{{ badge('reservation', r.status) }}</span></div>
+        {% else %}{{ empty('ไม่มีคิวจอง') }}{% endfor %}</div></div>
+    <div class="col-lg-6"><div class="card-box p-4 h-100"><h5 class="fw-bold mb-3">ประวัติการยืมล่าสุด</h5>
+        {% for d in history %}<div class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
+            <span><a href="{{ url_for('borrowing.detail', borrowing_id=d.borrowing_id) }}">{{ d.borrowing.member.full_name }}</a> <small class="text-secondary">{{ d.copy.copy_code }}</small></span>
+            <span class="small text-secondary">{{ d.borrowing.borrowed_at | thdate }} {{ badge('detail', d.status) }}</span></div>
+        {% else %}{{ empty('ยังไม่มีประวัติการยืม') }}{% endfor %}</div></div>
+</div>
+{% endif %}
+{% endblock %}

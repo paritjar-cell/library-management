@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pager, page_head with context %}
+{% block title %}หนังสือ{% endblock %}
+{% block content %}
+{% call page_head('ค้นหาและจัดการหนังสือ' if current_user.is_staff else 'ค้นหาหนังสือ', 'ค้นหาด้วยชื่อ ผู้แต่ง หรือ ISBN') %}
+{% if current_user.is_staff %}
+<a class="btn btn-outline-secondary" href="{{ url_for('books.categories') }}">หมวดหมู่</a>
+<a class="btn btn-navy" href="{{ url_for('books.create') }}">+ เพิ่มหนังสือ</a>
+{% endif %}
+{% endcall %}
+
+<form class="card-box p-3 mb-3 row g-2" method="get">
+    <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="ชื่อหนังสือ / ผู้แต่ง / ISBN"></div>
+    <div class="col-md-3"><select class="form-select" name="category">
+        <option value="">ทุกหมวดหมู่</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if category == c.id }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2"><select class="form-select" name="availability">
+        <option value="">ทุกสถานะ</option>
+        <option value="available" {{ 'selected' if availability == 'available' }}>มีเล่มว่าง</option>
+        <option value="unavailable" {{ 'selected' if availability == 'unavailable' }}>ไม่มีเล่มว่าง</option>
+    </select></div>
+    <div class="col-md-2 d-flex gap-2"><button class="btn btn-navy flex-fill">ค้นหา</button>
+        <a class="btn btn-light" href="{{ url_for('books.index') }}">ล้าง</a></div>
+</form>
+
+<div class="card-box p-3">
+{% if pagination.items %}
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead><tr><th style="width:60px">ปก</th><th>ชื่อหนังสือ</th><th>ผู้แต่ง</th><th>หมวดหมู่</th><th class="text-center">ว่าง/ทั้งหมด</th><th></th></tr></thead>
+    <tbody>
+    {% for b in pagination.items %}
+    <tr>
+        <td>{% if b.cover_image %}<img class="cover-thumb" src="{{ url_for('static', filename='uploads/covers/' ~ b.cover_image) }}" alt="">{% else %}<div class="cover-thumb cover-empty">&#128214;</div>{% endif %}</td>
+        <td><a class="fw-medium text-decoration-none" href="{{ url_for('books.detail', book_id=b.id) }}">{{ b.title }}</a><div class="small text-secondary">{{ b.isbn or '' }}</div></td>
+        <td>{{ b.author }}</td>
+        <td>{{ b.category.name if b.category else '-' }}</td>
+        <td class="text-center">{% if b.available_copies %}<span class="badge text-bg-success">{{ b.available_copies }} / {{ b.total_copies }}</span>{% else %}<span class="badge text-bg-secondary">0 / {{ b.total_copies }}</span>{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('books.detail', book_id=b.id) }}">รายละเอียด</a>
+            {% if current_user.is_staff %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('books.edit', book_id=b.id) }}">แก้ไข</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{{ pager(pagination) }}
+{% else %}{{ empty('ไม่พบหนังสือที่ตรงกับเงื่อนไข', 'ลองเปลี่ยนคำค้นหรือล้างตัวกรอง') }}{% endif %}
+</div>
+{% endblock %}

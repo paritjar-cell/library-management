@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, page_head with context %}
+{% block title %}แดชบอร์ด{% endblock %}
+{% block content %}
+{% call page_head('สวัสดี ' ~ current_user.full_name, 'สรุปการใช้งานห้องสมุดของคุณ') %}
+<a class="btn btn-navy" href="{{ url_for('books.index') }}">ค้นหาหนังสือ</a>
+{% endcall %}
+{% if not member %}
+<div class="alert alert-info">บัญชีนี้ไม่ได้เชื่อมกับข้อมูลสมาชิก หากต้องการยืมหนังสือ กรุณาติดต่อเจ้าหน้าที่ห้องสมุด</div>
+{% else %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-card"><p>กำลังยืม</p><h2>{{ active_count }}</h2><small>เล่ม</small></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><p>การจองที่ใช้งาน</p><h2>{{ reservations | length }}</h2><small>รายการ</small></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card {{ 'stat-danger' if owed }}"><p>ค่าปรับค้างชำระ</p><h2>{{ owed | money }}</h2><small>บาท</small></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><p>สถานะสมาชิก</p><h2 class="fs-4">{{ badge('member_status', member.status) }}</h2><small>{{ member.member_code }}</small></div></div>
+</div>
+<div class="card-box p-4 mb-3">
+    <h5 class="fw-bold mb-3">หนังสือที่กำลังยืม</h5>
+    {% if loans %}
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>หนังสือ</th><th>รหัสเล่ม</th><th>กำหนดคืน</th><th>สถานะ</th></tr></thead>
+        <tbody>{% for d in loans %}
+            <tr><td>{{ d.copy.book.title }}</td><td>{{ d.copy.copy_code }}</td><td>{{ d.due_date | thdate }}</td>
+                <td>{% if d.is_overdue %}<span class="badge text-bg-danger">เกินกำหนด {{ d.days_overdue }} วัน</span>{% else %}<span class="badge text-bg-primary">ยืมอยู่</span>{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}{{ empty('ขณะนี้คุณไม่มีหนังสือที่ยืมอยู่') }}{% endif %}
+</div>
+<div class="card-box p-4">
+    <h5 class="fw-bold mb-3">การจองของฉัน</h5>
+    {% for r in reservations %}
+    <div class="d-flex justify-content-between py-2 {{ 'border-top' if not loop.first }}">
+        <a href="{{ url_for('books.detail', book_id=r.book_id) }}">{{ r.book.title }}</a>
+        <span>{{ badge('reservation', r.status) }}</span>
+    </div>
+    {% else %}{{ empty('ไม่มีรายการจอง') }}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

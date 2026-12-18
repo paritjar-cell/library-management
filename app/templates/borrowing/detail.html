@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf, page_head with context %}
+{% block title %}รายการยืม {{ borrowing.borrow_no }}{% endblock %}
+{% block content %}
+{% call page_head('ใบยืม ' ~ borrowing.borrow_no, 'บันทึกเมื่อ ' ~ (borrowing.borrowed_at | thdate(true))) %}
+<a class="btn btn-light" href="{{ url_for('borrowing.index') if current_user.is_staff else url_for('members.me') }}">กลับ</a>
+<button class="btn btn-outline-secondary" onclick="window.print()">พิมพ์</button>
+{% if current_user.is_staff and borrowing.status == 'active' %}
+<form method="post" action="{{ url_for('borrowing.return_everything', borrowing_id=borrowing.id) }}" data-confirm="รับคืนหนังสือทุกเล่มที่ค้างอยู่?">{{ csrf() }}<button class="btn btn-success">รับคืนทั้งหมด</button></form>
+<form method="post" action="{{ url_for('borrowing.cancel', borrowing_id=borrowing.id) }}" data-confirm="ยกเลิกใบยืมนี้? (ทำได้เฉพาะวันที่บันทึกและยังไม่มีการคืน)">{{ csrf() }}<button class="btn btn-outline-danger">ยกเลิกรายการ</button></form>
+{% endif %}
+{% endcall %}
+<div class="card-box p-4 mb-3"><dl class="row mb-0">
+    <dt class="col-sm-3">สมาชิก</dt><dd class="col-sm-9">{% if current_user.is_staff %}<a href="{{ url_for('members.detail', member_id=borrowing.member_id) }}">{{ borrowing.member.full_name }}</a>{% else %}{{ borrowing.member.full_name }}{% endif %} ({{ borrowing.member.member_code }})</dd>
+    <dt class="col-sm-3">กำหนดคืน</dt><dd class="col-sm-9">{{ borrowing.due_date | thdate }}</dd>
+    <dt class="col-sm-3">สถานะ</dt><dd class="col-sm-9">{% if borrowing.is_overdue %}<span class="badge text-bg-danger">เกินกำหนด</span>{% else %}{{ badge('borrowing', borrowing.status) }}{% endif %}</dd>
+    <dt class="col-sm-3">ผู้บันทึก</dt><dd class="col-sm-9">{{ borrowing.issued_by.full_name if borrowing.issued_by else '-' }}</dd>
+    {% if borrowing.notes %}<dt class="col-sm-3">หมายเหตุ</dt><dd class="col-sm-9">{{ borrowing.notes }}</dd>{% endif %}
+</dl></div>
+<div class="card-box p-3"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>หนังสือ</th><th>รหัสเล่ม</th><th>สถานะ</th><th>วันที่คืน</th><th>ค่าปรับ</th>{% if current_user.is_staff %}<th class="text-end d-print-none">จัดการ</th>{% endif %}</tr></thead>
+    <tbody>{% for d in borrowing.details %}<tr>
+        <td>{{ d.copy.book.title }}</td><td>{{ d.copy.copy_code }}</td>
+        <td>{% if d.is_overdue %}<span class="badge text-bg-danger">เกินกำหนด {{ d.days_overdue }} วัน</span>{% else %}{{ badge('detail', d.status) }}{% endif %}</td>
+        <td>{{ d.returned_at | thdate(true) }}</td>
+        <td>{% if d.fine %}{{ d.fine.amount | money }} บาท {{ badge('fine', d.fine.status) }}{% else %}-{% endif %}</td>
+        {% if current_user.is_staff %}<td class="text-end d-print-none">{% if d.status == 'borrowed' %}
+            <form method="post" class="d-inline" action="{{ url_for('borrowing.return_item', detail_id=d.id) }}">{{ csrf() }}<button class="btn btn-sm btn-success">รับคืน</button></form>
+            <form method="post" class="d-inline" action="{{ url_for('borrowing.return_item', detail_id=d.id) }}" data-confirm="บันทึกว่าเล่มนี้สูญหาย? ระบบจะคิดค่าปรับตามราคาหนังสือ">{{ csrf() }}<input type="hidden" name="lost" value="1"><button class="btn btn-sm btn-outline-danger">สูญหาย</button></form>
+        {% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

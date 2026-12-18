@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pager, page_head with context %}
+{% block title %}ยืม-คืนหนังสือ{% endblock %}
+{% block content %}
+{% call page_head('ระบบยืม-คืนหนังสือ', 'ประวัติการยืมและการคืนทั้งหมด') %}
+<a class="btn btn-navy" href="{{ url_for('borrowing.new') }}">+ บันทึกการยืม</a>{% endcall %}
+<form class="card-box p-3 mb-3 row g-2" method="get">
+    <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="เลขที่ / รหัสหรือชื่อสมาชิก / รหัสเล่ม"></div>
+    <div class="col-md-3"><select class="form-select" name="status"><option value="">ทุกสถานะ</option>
+        {% for k, v in [('active','กำลังยืม'),('overdue','เกินกำหนด'),('returned','คืนครบแล้ว'),('cancelled','ยกเลิก')] %}
+        <option value="{{ k }}" {{ 'selected' if status == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-navy flex-fill">ค้นหา</button><a class="btn btn-light" href="{{ url_for('borrowing.index') }}">ล้าง</a></div>
+</form>
+<div class="card-box p-3">
+{% if pagination.items %}<div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>เลขที่</th><th>สมาชิก</th><th>วันที่ยืม</th><th>กำหนดคืน</th><th class="text-center">เล่ม</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>{% for b in pagination.items %}<tr>
+        <td class="fw-medium">{{ b.borrow_no }}</td><td>{{ b.member.full_name }}<div class="small text-secondary">{{ b.member.member_code }}</div></td>
+        <td>{{ b.borrowed_at | thdate(true) }}</td><td>{{ b.due_date | thdate }}</td>
+        <td class="text-center">{{ b.open_items | length }}/{{ b.details | length }}</td>
+        <td>{% if b.is_overdue %}<span class="badge text-bg-danger">เกินกำหนด</span>{% else %}{{ badge('borrowing', b.status) }}{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('borrowing.detail', borrowing_id=b.id) }}">รายละเอียด</a></td></tr>{% endfor %}</tbody>
+</table></div>{{ pager(pagination) }}
+{% else %}{{ empty('ยังไม่มีรายการ', 'เริ่มต้นด้วยการบันทึกการยืมหนังสือ') }}{% endif %}
+</div>
+{% endblock %}

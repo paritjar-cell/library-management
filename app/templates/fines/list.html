@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pager, csrf, page_head with context %}
+{% block title %}ค่าปรับ{% endblock %}
+{% block content %}
+{% call page_head('จัดการค่าปรับ', 'อัตราค่าปรับกำหนดได้ที่หน้าตั้งค่าระบบ') %}
+<a class="btn btn-outline-secondary" href="{{ url_for('reports.view', name='fines') }}">รายงานค่าปรับ</a>{% endcall %}
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat-card {{ 'stat-danger' if outstanding }}"><p>ยอดค้างชำระรวม</p><h2>{{ outstanding | money }}</h2><small>บาท ({{ open_count }} รายการ)</small></div></div>
+    <div class="col-md-4"><div class="stat-card"><p>รับชำระเดือนนี้</p><h2>{{ collected | money }}</h2><small>บาท</small></div></div>
+</div>
+<form class="card-box p-3 mb-3 row g-2" method="get">
+    <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="รหัสหรือชื่อสมาชิก"></div>
+    <div class="col-md-3"><select class="form-select" name="status"><option value="">ทุกสถานะ</option>
+        {% for k, v in [('outstanding','ค้างชำระทั้งหมด'),('unpaid','ยังไม่ชำระ'),('partial','ชำระบางส่วน'),('paid','ชำระแล้ว'),('waived','ยกเว้น')] %}
+        <option value="{{ k }}" {{ 'selected' if status == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-navy flex-fill">ค้นหา</button><a class="btn btn-light" href="{{ url_for('fines.index') }}">ล้าง</a></div>
+</form>
+<div class="card-box p-3">
+{% if pagination.items %}<div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>วันที่</th><th>สมาชิก</th><th>รายการ</th><th class="text-end">ค่าปรับ</th><th class="text-end">ค้างชำระ</th><th>สถานะ</th><th class="text-end">ชำระเงิน</th></tr></thead>
+    <tbody>{% for f in pagination.items %}<tr>
+        <td>{{ f.created_at | thdate }}</td>
+        <td><a href="{{ url_for('members.detail', member_id=f.member_id) }}">{{ f.member.full_name }}</a><div class="small text-secondary">{{ f.member.member_code }}</div></td>
+        <td>{{ LABELS['fine_type'][f.fine_type][0] }}{% if f.days_overdue %} {{ f.days_overdue }} วัน{% endif %}{% if f.detail %}<div class="small text-secondary">{{ f.detail.copy.book.title }}</div>{% endif %}</td>
+        <td class="text-end">{{ f.amount | money }}</td><td class="text-end fw-medium">{{ f.balance | money }}</td><td>{{ badge('fine', f.status) }}</td>
+        <td class="text-end">{% if f.status in ('unpaid','partial') %}
+            <form method="post" action="{{ url_for('fines.pay', fine_id=f.id) }}" class="d-inline-flex gap-1">{{ csrf() }}
+                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                <input name="amount" type="number" step="0.01" min="0.01" max="{{ f.balance }}" value="{{ f.balance }}" class="form-control form-control-sm" style="width:100px" required>
+                <select name="method" class="form-select form-select-sm w-auto"><option value="cash">เงินสด</option><option value="transfer">โอน</option><option value="other">อื่น ๆ</option></select>
+                <button class="btn btn-sm btn-success">รับชำระ</button></form>
+            {% if current_user.is_admin %}<form method="post" action="{{ url_for('fines.waive', fine_id=f.id) }}" class="d-inline" data-confirm="ยกเว้นค่าปรับรายการนี้?">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="btn btn-sm btn-outline-secondary">ยกเว้น</button></form>{% endif %}
+        {% else %}<span class="text-secondary small">{{ f.note or '' }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(pagination) }}
+{% else %}{{ empty('ไม่พบรายการค่าปรับ') }}{% endif %}
+</div>
+{% endblock %}

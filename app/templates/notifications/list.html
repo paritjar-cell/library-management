@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, pager, csrf, page_head with context %}
+{% block title %}การแจ้งเตือน{% endblock %}
+{% block content %}
+{% call page_head('การแจ้งเตือน') %}
+{% if unread_count %}<form method="post" action="{{ url_for('notifications.read_all') }}">{{ csrf() }}<button class="btn btn-outline-secondary">อ่านทั้งหมดแล้ว</button></form>{% endif %}{% endcall %}
+<div class="card-box p-3">
+{% for n in pagination.items %}
+<form method="post" action="{{ url_for('notifications.read', notification_id=n.id) }}" class="notif-row {{ '' if n.is_read else 'unread' }}">
+    {{ csrf() }}
+    <button type="submit" class="btn text-start w-100 border-0">
+        <div class="d-flex justify-content-between"><strong>{{ n.title }}</strong><small class="text-secondary">{{ n.created_at | thdate(true) }}</small></div>
+        <div class="text-secondary">{{ n.message }}</div></button>
+</form>
+{% else %}{{ empty('ไม่มีการแจ้งเตือน') }}{% endfor %}
+{{ pager(pagination) }}
+</div>
+{% endblock %}

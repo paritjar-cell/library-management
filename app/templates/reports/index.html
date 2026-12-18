@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block title %}รายงาน{% endblock %}
+{% block content %}
+{% call page_head('รายงานและสถิติ', 'ดูรายงาน พิมพ์ หรือส่งออกเป็น Excel / CSV') %}{% endcall %}
+<div class="row g-3">
+{% for key, (title, desc, _) in reports.items() %}
+    <div class="col-md-6 col-xl-4"><a class="report-card" href="{{ url_for('reports.view', name=key) }}">
+        <h5>{{ title }}</h5><p class="mb-0 text-secondary">{{ desc }}</p></a></div>
+{% endfor %}
+</div>
+{% endblock %}

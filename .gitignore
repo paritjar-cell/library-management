@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+instance/
+.env
+app/static/uploads/covers/*
+app/static/uploads/logo/*
+!app/static/uploads/covers/.gitkeep
+!app/static/uploads/logo/.gitkeep
+.pytest_cache/

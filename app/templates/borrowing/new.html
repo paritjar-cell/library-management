@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, page_head with context %}
+{% block title %}บันทึกการยืม{% endblock %}
+{% block content %}
+{% call page_head('บันทึกการยืมหนังสือ', 'ยืมได้หลายเล่มในรายการเดียว') %}<a class="btn btn-light" href="{{ url_for('borrowing.index') }}">ยกเลิก</a>{% endcall %}
+<form method="post" class="card-box p-4" id="borrow-form" autocomplete="off">
+    {{ csrf() }}
+    <div class="row g-3">
+        <div class="col-md-6 position-relative">
+            <label class="form-label" for="member_code">รหัสสมาชิก *</label>
+            <input class="form-control" id="member_code" name="member_code" value="{{ posted.member_code }}" required placeholder="พิมพ์รหัสหรือชื่อเพื่อค้นหา" data-member-url="{{ url_for('members.search') }}">
+            <div class="list-group position-absolute w-100 shadow-sm d-none" id="member-suggest" style="z-index:50"></div>
+            <div class="small mt-2" id="member-info"></div>
+        </div>
+        <div class="col-md-3"><label class="form-label" for="due_date">วันกำหนดคืน</label>
+            <input class="form-control" type="date" id="due_date" name="due_date" value="{{ posted.due_date }}">
+            <div class="form-text">เว้นว่าง = ตามระยะเวลาของประเภทสมาชิก</div></div>
+        <div class="col-md-3"><label class="form-label" for="notes">หมายเหตุ</label>
+            <input class="form-control" id="notes" name="notes" maxlength="255" value="{{ posted.notes }}"></div>
+    </div>
+    <hr>
+    <label class="form-label">รหัสเล่มหนังสือ *</label>
+    <div id="copy-list" data-copy-url="{{ url_for('books.copy_search') }}">
+        {% for code in posted.copy_codes %}
+        <div class="input-group mb-2 copy-row position-relative">
+            <input class="form-control copy-input" name="copy_code" value="{{ code }}" placeholder="เช่น B00001-01 หรือค้นหาจากชื่อหนังสือ" maxlength="30">
+            <button class="btn btn-outline-danger remove-copy" type="button" title="ลบแถว">&times;</button>
+        </div>{% endfor %}
+    </div>
+    <div class="list-group shadow-sm d-none mb-2" id="copy-suggest"></div>
+    <button class="btn btn-outline-primary btn-sm mb-3" type="button" id="add-copy">+ เพิ่มอีกเล่ม</button>
+    <div><button class="btn btn-navy" type="submit">บันทึกการยืม</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/borrow.js') }}"></script>{% endblock %}

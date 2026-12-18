@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}เข้าสู่ระบบ{% endblock %}
+
+{% block body %}
+<div class="login-page">
+    <div class="login-hero d-none d-lg-flex">
+        <div>
+            <h1 class="fw-bold"><span class="text-warning">LIB</span>RARY</h1>
+            <p class="lead mb-4">ระบบบริหารจัดการห้องสมุด<br>{{ school_name }}</p>
+            <ul class="list-unstyled login-points">
+                <li>ค้นหาหนังสือและตรวจสอบสถานะได้ทันที</li>
+                <li>ยืม คืน จอง และติดตามค่าปรับอย่างเป็นระบบ</li>
+                <li>รายงานและสถิติสำหรับผู้บริหาร</li>
+            </ul>
+        </div>
+    </div>
+    <div class="login-form-wrap">
+        <form method="post" class="login-card" novalidate>
+            <h4 class="fw-bold mb-1">เข้าสู่ระบบ</h4>
+            <p class="text-secondary mb-4">กรอกชื่อผู้ใช้และรหัสผ่านของคุณ</p>
+            {{ form.hidden_tag() }}
+            {{ field(form.username, autofocus=true, autocomplete='username') }}
+            {{ field(form.password, autocomplete='current-password') }}
+            <button class="btn btn-navy w-100 mt-2" type="submit">เข้าสู่ระบบ</button>
+        </form>
+    </div>
+</div>
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:2000">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="toast align-items-center text-bg-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else 'success') }} border-0" role="alert" data-bs-delay="7000">
+        <div class="d-flex"><div class="toast-body">{{ message }}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

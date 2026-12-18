@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, page_head with context %}
+{% block title %}{{ 'แก้ไขหนังสือ' if book else 'เพิ่มหนังสือ' }}{% endblock %}
+{% block content %}
+{% call page_head('แก้ไขหนังสือ' if book else 'เพิ่มหนังสือใหม่') %}
+<a class="btn btn-light" href="{{ url_for('books.detail', book_id=book.id) if book else url_for('books.index') }}">ยกเลิก</a>
+{% endcall %}
+<form method="post" enctype="multipart/form-data" class="card-box p-4" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row">
+        {{ field(form.title, 'col-md-8') }}
+        {{ field(form.isbn, 'col-md-4') }}
+        {{ field(form.author, 'col-md-6') }}
+        {{ field(form.publisher, 'col-md-6') }}
+        {{ field(form.category_id, 'col-md-4') }}
+        {{ field(form.publish_year, 'col-md-4') }}
+        {{ field(form.price, 'col-md-4') }}
+        {% if not book %}{{ field(form.initial_copies, 'col-md-4') }}{% endif %}
+        {{ field(form.description, 'col-12', rows=4) }}
+        <div class="col-md-6">
+            {% if book and book.cover_image %}
+            <img class="cover-preview mb-2" src="{{ url_for('static', filename='uploads/covers/' ~ book.cover_image) }}" alt="ปกปัจจุบัน">
+            {{ field(form.remove_cover) }}
+            {% endif %}
+            {{ field(form.cover) }}
+            <div class="form-text">JPG, PNG หรือ WEBP ขนาดไม่เกิน 3 MB</div>
+        </div>
+    </div>
+    <button class="btn btn-navy" type="submit">บันทึก</button>
+</form>
+{% endblock %}
